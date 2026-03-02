@@ -1,0 +1,57 @@
+version: '2'
+services:
+  concurseiro-api:
+    image: eclipse-temurin:21-jdk-jammy
+    container_name: concurseiro-api
+    user: root
+    entrypoint: /app/docker/entrypoint.sh
+    volumes:
+      - ../:/app
+      - maven-repo:/app/docker/.m2
+    working_dir: /app
+    ports:
+      - "8080:8080"
+      - "5005:5005"
+    environment:
+      PORT: 8080
+      # Profile Spring (usar 'default' ou 'prod', conforme necessidade)
+      SPRING_PROFILES_ACTIVE: default
+
+      # Variáveis de banco – agora apontando para o serviço postgres abaixo
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: concurseiro
+      PGPASSWORD: concurseiro
+      PGDATABASE: concurseiro
+
+      # JWT – em produção use variável segura (não commitada)
+      JWT_SECRET: "z14j+69sMjY4196l3miXHuSwJAoEKk5juYuyGfAg9Urkv1n7jsa2YsIrRTtcqVWW"
+
+      # Opções da JVM
+      JAVA_OPTS: >
+        -Duser.country=BR
+        -Duser.language=pt
+        -server
+        -XX:+UseCompressedOops
+        -Xms128m
+        -Xmx1G
+        -XX:MaxMetaspaceSize=256m
+        -Djava.net.preferIPv4Stack=true
+        -Djava.awt.headless=true
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: concurseiro-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: concurseiro
+      POSTGRES_USER: concurseiro
+      POSTGRES_PASSWORD: concurseiro
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  maven-repo:
+  pgdata:
